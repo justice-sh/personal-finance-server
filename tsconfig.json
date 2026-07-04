@@ -19,6 +19,7 @@
     "sourceMap": true,
     "rootDir": "./",
     "outDir": "./dist",
+    "ignoreDeprecations": "6.0",
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
@@ -34,7 +35,7 @@
       ],
       "@/*": [
         "src/*"
-      ],
+      ]
     },
     "types": [
       "vitest/globals"
@@ -46,10 +47,10 @@
     "test/**/*.ts",
     "vitest.setup.ts",
     "vitest.config.ts",
-    "drizzle.config.ts",
+    "drizzle.config.ts"
   ],
   "exclude": [
     "dist",
-    "node_modules",
+    "node_modules"
   ]
 }
