@@ -1,0 +1,6 @@
+export enum DrizzleErrorCodes {
+  INVALID_UUID = '22P02',
+  UNIQUE_VIOLATION = '23505',
+  NOT_NULL_VIOLATION = '23502',
+  FOREIGN_KEY_VIOLATION = '23503',
+}
