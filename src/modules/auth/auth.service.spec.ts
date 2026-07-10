@@ -67,7 +67,7 @@ describe('AuthService (integration)', () => {
     let password: string;
     let dto: { email: string; password: string; slug?: string };
 
-    const exec = () => service.login(dto as any, request);
+    const exec = () => service.login(dto, request);
 
     beforeEach(async () => {
       password = 'P@ssw0rd!';
@@ -103,7 +103,7 @@ describe('AuthService (integration)', () => {
     describe('Delegation', () => {
       it('should call processSignIn with validated user', async () => {
         const expected = { accessToken: 'access-token', refreshToken: 'refresh-token' };
-        const processSignInSpy = vi.spyOn(service, 'processSignIn').mockResolvedValue(expected as any);
+        const processSignInSpy = vi.spyOn(service, 'processSignIn').mockResolvedValue(expected);
 
         const result = await exec();
 
@@ -137,7 +137,7 @@ describe('AuthService (integration)', () => {
     describe('Delegation', () => {
       it('should delegate to processSignIn using auth user and dto', async () => {
         const expected = { accessToken: 'access-token', refreshToken: 'refresh-token' };
-        const processSignInSpy = vi.spyOn(service, 'processSignIn').mockResolvedValue(expected as any);
+        const processSignInSpy = vi.spyOn(service, 'processSignIn').mockResolvedValue(expected);
 
         const result = await exec();
 
@@ -196,7 +196,7 @@ describe('AuthService (integration)', () => {
         user.accountStatus = AccountStatus.ACTIVE;
 
         const expected = { accessToken: 'access-token', refreshToken: 'refresh-token' };
-        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected as any);
+        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected);
 
         const result = await exec();
         const updated = await db.ds.query.user.findFirst({ where: { id: user.id } });
@@ -212,7 +212,7 @@ describe('AuthService (integration)', () => {
         dto = {};
 
         const expected = { accessToken: 'access-token', refreshToken: 'refresh-token' };
-        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected as any);
+        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected);
 
         const result = await exec();
         expect(result).toEqual(expected);
@@ -223,7 +223,7 @@ describe('AuthService (integration)', () => {
         dto = { slug: 'missing-school' };
 
         const expected = { accessToken: 'access-token', refreshToken: 'refresh-token' };
-        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected as any);
+        const signInSpy = vi.spyOn(service, 'signIn').mockResolvedValue(expected);
 
         const result = await exec();
         expect(result).toEqual(expected);
@@ -407,7 +407,7 @@ describe('AuthService (integration)', () => {
 
     describe('Happy Path', () => {
       it('should retrieve access token from authorization header', () => {
-        request.headers = { authorization: 'Bearer access-token-1' } as any;
+        request.headers = { authorization: 'Bearer access-token-1' };
 
         expect(exec()).toBe('access-token-1');
       });

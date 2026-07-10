@@ -11,12 +11,7 @@ export class CustomError extends Error implements ErrorResponse {
   method?: string;
   escalate?: EscalateToAdmin;
 
-  constructor(
-    message: string,
-    status?: HttpStatus,
-    meta?: ErrorMeta,
-    escalate?: EscalateToAdmin,
-  ) {
+  constructor(message: string, status?: HttpStatus, meta?: ErrorMeta, escalate?: EscalateToAdmin) {
     super(message);
     this.meta = meta;
     this.status = status || 500;

@@ -20,7 +20,7 @@ export class ZodValidationPipe<S extends z.ZodTypeAny, T extends z.infer<S>> imp
 
     const result = schema.safeParse(this.preprocess(value));
     if (result.success) {
-      return result.data as unknown;
+      return result.data;
     }
 
     this.logger.error({ message: 'Zod validation failed', errors: result.error, value });

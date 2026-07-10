@@ -15,7 +15,7 @@ export class ReaderUtil {
     const identifier = target.toString();
 
     try {
-      const assetNames = Object.values(AssetName) as string[];
+      const assetNames = Object.values(AssetName);
 
       if (assetNames.includes(identifier)) {
         filePath = path.resolve('./src/assets/', identifier);

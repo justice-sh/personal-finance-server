@@ -20,7 +20,7 @@ export class AuthorizationGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest() as RequestWithAuth;
+    const request = context.switchToHttp().getRequest();
 
     const token = this.authService.retrieveToken(request, 'access');
     if (!token) this.throw('No token provided in request');

@@ -22,12 +22,12 @@ export class RolesGuard implements CanActivate {
 
     const requiredRoles = onlyRoles?.length ? onlyRoles : cascadingRoles;
 
-    const request = context.switchToHttp().getRequest() as Request;
+    const request = context.switchToHttp().getRequest();
 
     // If no roles are defined on the route (i.e., it's public/open), grant access.
     if (!requiredRoles) return true;
 
-    const { auth } = context.switchToHttp().getRequest() as RequestWithAuth;
+    const { auth } = context.switchToHttp().getRequest();
 
     // 3. Perform authorization check
     const hasRole = requiredRoles.some((role) => auth.user.roles.includes(role));

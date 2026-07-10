@@ -31,7 +31,7 @@ export class AuthService {
   async login(dto: LoginUserRequestDto, request: Request, trx?: Transaction): Promise<SignInReturn> {
     if (!trx) return this.db.transaction((tx) => this.login(dto, request, tx));
 
-    let user = await this.usersService.findByIdentifier({ email: dto.email });
+    const user = await this.usersService.findByIdentifier({ email: dto.email });
     if (!user) throw new BadRequestException('Invalid email or password');
 
     if (!user.passwordHash) throw new BadRequestException('Invalid email or password');
