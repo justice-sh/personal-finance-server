@@ -1,19 +1,19 @@
 import { DataSource } from '@infra/database/data-source';
 import { schema } from '@infra/database/schema';
-import { InsertUser, User } from '@infra/database/schema/user';
-import { AccountStatus } from '@infra/database/schema/enums/account.enum';
-import { UserRole } from '@infra/database/schema/enums/user.enum';
-import { encode } from '@/shared/utils/encode';
+import { User } from '@infra/database/schemas/user.schema';
+import { AccountStatus } from '@infra/database/enums/account.enum';
+import { UserRole } from '@infra/database/enums/user.enum';
+import { encode } from '@/common/utils/encode';
 
-type UserFactoryOverrides = Partial<InsertUser> & { password?: string };
+type UserFactoryOverrides = Partial<User.Insert> & { password?: string };
 
 let userFactoryCounter = 0;
 
 export const UserFactory = {
-  build(overrides: UserFactoryOverrides = {}): InsertUser {
+  build(overrides: UserFactoryOverrides = {}): User.Insert {
     const index = ++userFactoryCounter;
 
-    const data: InsertUser = {
+    const data: User.Insert = {
       email: overrides.email ?? `user_${index}@test.local`,
       roles: overrides.roles ?? [UserRole.USER],
       accountStatus: overrides.accountStatus ?? AccountStatus.ACTIVE,
@@ -33,7 +33,7 @@ export const UserFactory = {
     return data;
   },
 
-  async create(ds: DataSource, overrides: UserFactoryOverrides = {}): Promise<User> {
+  async create(ds: DataSource, overrides: UserFactoryOverrides = {}): Promise<User.Select> {
     const data = this.build(overrides);
 
     if (!data.passwordHash) {
@@ -43,7 +43,7 @@ export const UserFactory = {
 
     delete (data as { id?: string }).id;
 
-    const [created] = (await ds.insert(schema.user).values(data).returning()) as [User];
+    const [created] = (await ds.insert(schema.user).values(data).returning()) as [User.Select];
 
     return created;
   },

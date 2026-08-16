@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 import { TestDatabase } from '../database.type';
 import { AppConfig } from '@/config/config.service';
-import { NodeEnv } from '@/common/enums/node-env.enum';
+import { NodeEnv } from '@/shared/enums/node-env.enum';
 
 const sql = postgres({
   user: AppConfig.DB_USERNAME,
@@ -29,7 +29,7 @@ export class LocalDatabase extends TestDatabase {
     this.dbName = this.getDbName();
   }
 
-  getClient(): postgres.Sql<{}> {
+  getClient(): postgres.Sql<Record<string, never>> {
     return sql;
   }
 
@@ -159,9 +159,8 @@ export class LocalDatabase extends TestDatabase {
         const randomSuffix = Math.random().toString(36).substring(2, 8);
         return `${LocalDatabase.dbPrefix}_${randomSuffix}`;
       }
-      case 'static': {
+      case 'static':
         return `${LocalDatabase.dbPrefix}_static`;
-      }
       case 'local': {
         if (process.env.DB_NAME) return process.env.DB_NAME;
         throw new Error('DB_NAME environment variable must be set when using "local" mode for LocalDatabase.');

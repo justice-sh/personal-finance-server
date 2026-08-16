@@ -1,9 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { Database } from '@infra/database/types';
-import { AppConfig } from '@/config/config.service';
-import { NodeEnv } from '@/common/enums/node-env.enum';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { getDatabase } from '@infra/database/utils/get-db.util';
+import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type { Database } from '@infra/database/types';
+import { getDatabase } from '@infra/database/utils';
+import { AppConfig } from '@/config/config.service';
+import { NodeEnv } from '@/shared/enums/node-env.enum';
 
 export abstract class TestDatabase {
   ds: Database;
@@ -14,7 +15,7 @@ export abstract class TestDatabase {
     this.connectionString = '';
   }
 
-  async setup() {
+  async setup(): Promise<TestDatabase> {
     this.assertTestEnvironment();
 
     const { connectionString } = await this.doSetup();
@@ -23,12 +24,23 @@ export abstract class TestDatabase {
     this.ds = database;
     this.connectionString = connectionString;
 
-    await migrate(this.ds as any, { migrationsFolder: './drizzle' });
+    await migrate(this.ds as unknown as PostgresJsDatabase<Record<string, never>>, { migrationsFolder: './drizzle' });
 
     return this;
   }
 
   protected abstract doSetup(): Promise<{ connectionString: string }>;
+
+  private toRows<T>(result: unknown): T[] {
+    if (Array.isArray(result)) return result as T[];
+
+    if (result && typeof result === 'object' && 'rows' in result) {
+      const rows = (result as { rows?: unknown }).rows;
+      if (Array.isArray(rows)) return rows as T[];
+    }
+
+    return [];
+  }
 
   async clearDatabase() {
     if (!this.ds) return;
@@ -44,7 +56,8 @@ export abstract class TestDatabase {
       AND table_name != '__drizzle_migrations'; 
   `;
 
-    const tables = await this.ds.execute<{ table_name: string }>(query);
+    const result = await this.ds.execute<{ table_name: string }>(query);
+    const tables = this.toRows<{ table_name: string }>(result);
 
     // 2. Map results to a string array
     const tableNames = tables.map((row) => `"${row.table_name}"`).join(', ');

@@ -1,6 +1,6 @@
 import 'reflect-metadata'; // Essential for NestJS's decorator-based dependency injection to work in tests
 import { AppConfig } from '@/config/config.service';
-import { LocalDatabase } from 'test/database/instance/local.db';
+import { LocalDatabase } from './test/database/instance/local.db';
 
 /**
  * Global teardown function to clean up any leftover test databases and close the PostgreSQL client connection after all tests have run.
