@@ -1,12 +1,13 @@
 import { type Request } from 'express';
+import { type Response } from 'express';
 import { AuthService } from './auth.service';
 import { type AuthUser } from '@/types/guards';
 import { OAuthService } from './oauth/oauth.service';
 import { AuthorizationGuard } from '@/common/guards/auth/auth.guard';
-import { LoginUserRequestDto, UpdateSessionRequestDto } from './dto/request.dto';
+import { LoginUserRequestDto, OAuthAuthUrlQueryDto, UpdateSessionRequestDto } from './dto/request.dto';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation/zod-validation.pipe';
 import { CurrentAuth } from '@/common/decorators/current-auth/current-auth.decorator';
-import { Req, Get, Body, Post, HttpCode, UsePipes, UseGuards, Controller, HttpStatus } from '@nestjs/common';
+import { Req, Res, Get, Body, Post, Query, HttpCode, UsePipes, UseGuards, Controller, HttpStatus } from '@nestjs/common';
 
 @Controller('auth')
 @UsePipes(new ZodValidationPipe())
@@ -26,25 +27,16 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Get('oauth/:provider')
-  async getOAuthUrl(@Req() req: Request) {
-    const url = this.oAuthService.getAuthUrl(req);
+  async getOAuthUrl(@Req() req: Request, @Query() query: OAuthAuthUrlQueryDto) {
+    const url = await this.oAuthService.getAuthUrl(req, query.referralCode || undefined, query.from || undefined);
     return { url };
   }
 
   @HttpCode(HttpStatus.OK)
-  @Get('callback/:provider')
-  async providerCallback(@Req() req: Request<{ provider: string }>) {
-    // TODO: accept slug to identify school context
-    throw new Error('Method not implemented.');
-    // const user = await this.oAuthService.linkUser(req);
-
-    // if (!user.emailVerifiedAt) {
-    //   return { message: 'Please verify your email to continue.' };
-    // }
-
-    // const auth = this.authService.signIn(user, req);
-
-    // return { message: `Login successful`, data: auth };
+  @Get('oauth/callback/:provider')
+  async providerCallback(@Req() req: Request, @Res() res: Response): Promise<void> {
+    const redirectUrl = await this.oAuthService.linkUser(req);
+    res.redirect(redirectUrl);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -70,7 +62,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('logout')
   async logout(@Req() request: Request) {
-    this.authService.signOut(request);
+    await this.authService.signOut(request);
     return { message: 'Logout successful' };
   }
 

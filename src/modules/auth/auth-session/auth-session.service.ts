@@ -1,30 +1,47 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { type AuthUser } from '@/types/guards';
 import { CacheService } from '@/infrastructure/cache/cache.service';
+import { JwtType } from '@/types/jwt';
+import { JwtService } from '@/common/jwt/jwt.service';
+import { ConfigService } from '@/config/config.service';
 
 @Injectable()
 export class AuthSessionService {
-  constructor(private readonly cache: CacheService) {}
+  constructor(
+    private readonly cache: CacheService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+  ) {}
 
-  async register(token: string, auth: AuthUser): Promise<void> {
-    await this.cache.set(`token:${token}`, auth, 1000 * 60 * 60 * 24); // Store token with a TTL of 24 hours
+  async register(token: string, type: JwtType, auth: AuthUser): Promise<void> {
+    await this.jwtService.verify(token).catch((error) => {
+      const e = error as Error;
+      throw new ForbiddenException(`Token verification failed: ${e.message}`);
+    });
+
+    await this.cache.set(this.cacheKey(token, type), auth, this.getTTLSeconds(type));
   }
 
-  async find(token: string): Promise<AuthUser | undefined> {
-    const user = await this.cache.get<AuthUser>(`token:${token}`);
+  async find(token: string, type: JwtType): Promise<AuthUser | undefined> {
+    const user = await this.cache.get<AuthUser>(this.cacheKey(token, type));
     return user;
   }
 
-  async unregister(token: string): Promise<void> {
-    await this.cache.delete(`token:${token}`);
+  async unregister(token: string, type: JwtType): Promise<void> {
+    await this.cache.delete(this.cacheKey(token, type));
   }
 
-  // Additional methods for managing user sessions; to be used mostly by the application logic
-  findByUserId(userId: string) {
-    // Get all tokens and filter by userId
+  private cacheKey(token: string, type: JwtType): string {
+    return `auth-session:${type}:${token}`;
   }
 
-  unregisterByUserId(userId: string) {
-    // Get all tokens and filter by userId, then delete them
+  private getTTLSeconds(type: JwtType): number {
+    const ENV = this.configService.get((env) => env);
+
+    if (type === 'access') {
+      return ENV.JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS;
+    }
+
+    return ENV.JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS;
   }
 }

@@ -150,6 +150,10 @@ export class UserService {
     return this.otpService.sendOtp(identifier, UnSecuredOtpEvent.FORGOT_PASSWORD);
   }
 
+  async resendForgotPasswordOtp(dto: ForgotPasswordDto) {
+    return this.forgotPassword(dto);
+  }
+
   async verifyForgotPassword({ email, code }: VerifyUserDto) {
     const operation = this.verifyForgotPassword.name;
 
@@ -182,13 +186,11 @@ export class UserService {
       throw new BadRequestException('Invalid or expired OTP');
     }
 
-    const passwordHash = await encode.hash(newPassword);
-
-    if (user.passwordHash === passwordHash) {
+    if (user.passwordHash && (await encode.verifyHash(newPassword, user.passwordHash))) {
       throw new BadRequestException('New password should be different from the old password');
     }
 
-    await this.updateUser(user.id, { passwordHash });
+    await this.updateUser(user.id, { passwordHash: await encode.hash(newPassword) });
   }
 
   private getCacheKey(data: Partial<StrictOmit<User, keyof UserRelations> & WithOption<UserRelations>>): string {

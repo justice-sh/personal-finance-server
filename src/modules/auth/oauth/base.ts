@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as crypto from 'crypto';
-import { OAuthURLs, OAuthUserInfo } from './types';
+import { OAuthStateContext, OAuthURLs, OAuthUserInfo } from './types';
 import { ConfigService } from '@/config/config.service';
 import { OAuthProvider } from '@infra/database/schemas/oauth-account.schema';
 
@@ -9,6 +9,7 @@ const states = new Map<string, boolean>(); // state => true;
 
 // This map is used to store code verifiers
 const codeVerifiers = new Map<string, string>(); // state => codeVerifier;
+const stateContexts = new Map<string, OAuthStateContext>(); // state => context;
 
 export class OAuthClient<T> {
   private readonly config: ConfigService;
@@ -54,9 +55,10 @@ export class OAuthClient<T> {
     );
   }
 
-  createAuthUrl() {
+  createAuthUrl(context?: OAuthStateContext) {
     const state = createState();
     const codeVerifier = createCodeVerifier(state);
+    if (context) stateContexts.set(state, context);
     const url = new URL(this.urls.auth);
     url.searchParams.set('client_id', this.clientId);
     url.searchParams.set('redirect_uri', this.redirectUrl.toString());
@@ -92,6 +94,10 @@ export class OAuthClient<T> {
     clearState(state);
 
     return this.userInfo.parser(user);
+  }
+
+  getStateContext(state: string): OAuthStateContext | undefined {
+    return stateContexts.get(state);
   }
 
   private async fetchToken(code: string, codeVerifier: string) {
@@ -173,4 +179,5 @@ function getCodeVerifier(state: string) {
 function clearState(state: string) {
   states.delete(state);
   codeVerifiers.delete(state);
+  stateContexts.delete(state);
 }

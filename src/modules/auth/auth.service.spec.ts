@@ -247,7 +247,7 @@ describe('AuthService (integration)', () => {
     describe('Validation', () => {
       it('should register a refresh session for signed-in auth', async () => {
         const result = await exec();
-        const saved = await authSessionService.find(result.refreshToken);
+        const saved = await authSessionService.find(result.refreshToken, 'refresh');
 
         expect(saved?.user.id).toBe(auth.user.id);
       });
@@ -271,7 +271,7 @@ describe('AuthService (integration)', () => {
         request = { headers: {}, body: {}, cookies: {} } as unknown as Request;
 
         const result = await exec();
-        const saved = await authSessionService.find(result.refreshToken);
+        const saved = await authSessionService.find(result.refreshToken, 'refresh');
 
         expect(result.accessToken).toBeTruthy();
         expect(saved?.user.id).toBe(auth.user.id);
@@ -309,17 +309,17 @@ describe('AuthService (integration)', () => {
         request.cookies = { refresh_token: 'invalid-token' } as any;
 
         await expect(exec()).rejects.toBeInstanceOf(ForbiddenException);
-        await expect(exec()).rejects.toThrow('Invalid refresh token');
+        await expect(exec()).rejects.toThrow('Token verification failed: jwt malformed');
       });
     });
 
     describe('Happy Path', () => {
-      it('should rotate refresh token and invalidate old session', async () => {
+      it('should reuse current refresh token and issue a new access token', async () => {
         const result = await exec();
 
-        const newSession = await authSessionService.find(result.refreshToken);
+        const newSession = await authSessionService.find(result.refreshToken, 'refresh');
 
-        expect(result.refreshToken).toBeTruthy();
+        expect(result.refreshToken).toBe(refreshToken);
         expect(newSession?.user.id).toBe(auth.user.id);
       });
     });
@@ -330,7 +330,7 @@ describe('AuthService (integration)', () => {
         request.body = { refreshToken };
 
         const result = await exec();
-        const newSession = await authSessionService.find(result.refreshToken);
+        const newSession = await authSessionService.find(result.refreshToken, 'refresh');
 
         expect(newSession?.user.id).toBe(auth.user.id);
       });
@@ -355,11 +355,11 @@ describe('AuthService (integration)', () => {
     });
 
     describe('Validation', () => {
-      it('should clear headers and cookies even when refresh token is absent', () => {
+      it('should clear headers and cookies even when refresh token is absent', async () => {
         const response = request.res as any;
         request.cookies = {} as any;
 
-        exec();
+        await exec();
 
         expect(response.setHeader).toHaveBeenCalledWith('Authorization', '');
         expect(response.clearCookie).toHaveBeenCalledWith('refresh_token');
@@ -367,21 +367,21 @@ describe('AuthService (integration)', () => {
     });
 
     describe('Happy Path', () => {
-      it('should unregister refresh token when present', () => {
+      it('should unregister refresh token when present', async () => {
         const unregisterSpy = vi.spyOn(authSessionService, 'unregister').mockResolvedValue(undefined);
 
-        exec();
+        await exec();
 
-        expect(unregisterSpy).toHaveBeenCalledWith(refreshToken);
+        expect(unregisterSpy).toHaveBeenCalledWith(refreshToken, 'refresh');
       });
     });
 
     describe('Edge Cases', () => {
-      it('should not call unregister when token is not available', () => {
+      it('should not call unregister when token is not available', async () => {
         const unregisterSpy = vi.spyOn(authSessionService, 'unregister').mockResolvedValue(undefined);
         request.cookies = {} as any;
 
-        exec();
+        await exec();
 
         expect(unregisterSpy).not.toHaveBeenCalled();
       });

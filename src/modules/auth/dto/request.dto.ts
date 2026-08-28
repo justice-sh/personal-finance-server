@@ -9,3 +9,13 @@ export class LoginUserRequestDto extends createZodDto(
 export class UpdateSessionRequestDto extends createZodDto(
   z.object({ slug: zod.slug().optional(), termId: zod.id().optional() }),
 ) {}
+
+export class OAuthAuthUrlQueryDto extends createZodDto(
+  z.object({
+    referralCode: z
+      .string()
+      .optional()
+      .transform((value) => value?.toLowerCase().trim()),
+    from: z.string().optional(),
+  }),
+) {}

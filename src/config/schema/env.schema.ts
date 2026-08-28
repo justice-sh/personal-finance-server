@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { zod } from '@/common/schemas/zod';
+import { StringValue } from '@/types/jwt';
 import { CacheStores } from '@infra/cache/enum';
 import { NodeEnv } from '@/common/enums/node-env.enum';
 import { QueueProvider } from '@/common/enums/queue.enum';
@@ -12,7 +13,8 @@ export function envSchema() {
       PORT: z.coerce.number().positive().int().default(3001),
 
       JWT_SECRET: z.string().nonempty(),
-      JWT_EXPIRES_IN: nNumTimeUnitSchema(),
+      JWT_ACCESS_TOKEN_EXPIRES_IN: nNumTimeUnitSchema().default('1h'),
+      JWT_REFRESH_TOKEN_EXPIRES_IN: nNumTimeUnitSchema().default('24h'),
 
       NODE_ENV: z.enum(Object.values(NodeEnv)),
 
@@ -103,6 +105,31 @@ export function envSchema() {
         env.VITEST_MAX_WORKERS = 1;
       }
 
-      return { ...env };
+      const JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_ACCESS_TOKEN_EXPIRES_IN);
+      const JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_REFRESH_TOKEN_EXPIRES_IN);
+
+      return { ...env, JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS, JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS };
     });
+}
+
+function parseTimeUnitToSeconds(value: StringValue): number {
+  const match = value.trim().match(/^(\d+\.?\d*|\.\d+)\s*([A-Za-z]+)?$/);
+  if (!match) {
+    throw new Error(`Invalid time unit value: ${value}`);
+  }
+
+  const rawNumber = Number(match[1]);
+  const rawUnit = match[2]?.toLowerCase();
+
+  if (!rawUnit) return Math.floor(rawNumber);
+
+  if (['ms', 'msec', 'msecs', 'millisecond', 'milliseconds'].includes(rawUnit)) return Math.floor(rawNumber / 1000);
+  if (['s', 'sec', 'secs', 'second', 'seconds'].includes(rawUnit)) return Math.floor(rawNumber);
+  if (['m', 'min', 'mins', 'minute', 'minutes'].includes(rawUnit)) return Math.floor(rawNumber * 60);
+  if (['h', 'hr', 'hrs', 'hour', 'hours'].includes(rawUnit)) return Math.floor(rawNumber * 3600);
+  if (['d', 'day', 'days'].includes(rawUnit)) return Math.floor(rawNumber * 86400);
+  if (['w', 'week', 'weeks'].includes(rawUnit)) return Math.floor(rawNumber * 604800);
+  if (['y', 'yr', 'yrs', 'year', 'years'].includes(rawUnit)) return Math.floor(rawNumber * 31536000);
+
+  throw new Error(`Unsupported time unit in value: ${value}`);
 }

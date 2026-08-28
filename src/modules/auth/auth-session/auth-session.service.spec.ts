@@ -1,17 +1,28 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { AuthSessionService } from './auth-session.service';
-import { AppModule } from '@/app.module';
+import { CacheService } from '@/infrastructure/cache/cache.service';
+import { JwtService } from '@/common/jwt/jwt.service';
+import { ConfigService } from '@/config/config.service';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('AuthSessionService', () => {
-  let service: AuthSessionService;
+  const cacheService = {
+    set: vi.fn(),
+    get: vi.fn(),
+    delete: vi.fn(),
+  } as unknown as CacheService;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  const jwtService = {
+    verify: vi.fn().mockResolvedValue({}),
+  } as unknown as JwtService;
 
-    service = module.get<AuthSessionService>(AuthSessionService);
-  });
+  const configService = {
+    get: vi.fn().mockReturnValue({
+      JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS: 3600,
+      JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS: 86400,
+    }),
+  } as unknown as ConfigService;
+
+  const service = new AuthSessionService(cacheService, jwtService, configService);
 
   it('should be defined', () => {
     expect(service).toBeDefined();

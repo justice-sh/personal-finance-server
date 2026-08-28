@@ -23,21 +23,34 @@ export class UserController {
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     await this.userService.forgotPassword(dto);
 
-    return { message: 'If an account with that email exists, a password reset OTP has been sent.' };
+    return {
+      title: 'Password Reset OTP Sent',
+      message: 'If an account with that email exists, a password reset OTP has been sent.',
+    };
+  }
+
+  @Post('forgot-password/resend-otp')
+  async resendForgotPasswordOtp(@Body() dto: ForgotPasswordDto) {
+    await this.userService.resendForgotPasswordOtp(dto);
+
+    return {
+      title: 'Password Reset OTP Resent',
+      message: 'If an account with that email exists, a password reset OTP has been resent.',
+    };
   }
 
   @Post('verify-forgot-password')
   async verifyForgotPassword(@Body() dto: VerifyUserDto) {
     const data = await this.userService.verifyForgotPassword(dto);
 
-    return { data, message: 'Forgot password OTP verified successfully' };
+    return { title: 'Forgot Password OTP Verified', data, message: 'Forgot password OTP verified successfully' };
   }
 
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.userService.resetPassword(dto);
 
-    return { message: 'User password has been reset successfully' };
+    return { title: 'Password Reset Successful', message: 'User password has been reset successfully' };
   }
 
   @Post('verify/resend-otp')
@@ -53,13 +66,13 @@ export class UserController {
 
     const auth = await this.authService.signIn({ user }, request);
 
-    return { message: 'Email verified successfully', data: auth };
+    return { title: 'Email Verified', message: 'Email verified successfully', data: auth };
   }
 
   @Post()
   async createUser(@Body() dto: CreateUserDto) {
     await this.userService.createUser(dto);
 
-    return { message: 'Account created successfully' };
+    return { title: 'Account Created', message: 'Account created successfully' };
   }
 }

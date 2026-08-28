@@ -12,6 +12,7 @@ import { AuthSessionService } from './auth-session/auth-session.service';
 import { User as UserSchema } from '@infra/database/schemas/user.schema';
 import { AccountStatus } from '@infra/database/enums/account.enum';
 import { UnSecuredOtpEvent } from '@infra/notification/dto/notification-event';
+import { ConfigService } from '@/config/config.service';
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 
 const cookie_name = 'refresh_token';
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly otpService: OtpService,
     private readonly usersService: UserService,
+    private readonly configService: ConfigService,
     private readonly authSessionService: AuthSessionService,
   ) {}
   async login(dto: LoginUserRequestDto, request: Request, trx?: Transaction): Promise<SignInReturn> {
@@ -46,11 +48,17 @@ export class AuthService {
     return this.db.transaction((trx) => this.processSignIn(auth.user, dto, request, trx));
   }
 
-  async signIn(auth: AuthUser, request: Request): Promise<SignInReturn> {
-    const accessToken = this.generateToken(auth);
-    const refreshToken = this.generateToken(auth, 'refresh');
+  async oauthSignIn(user: User, request: Request): Promise<SignInReturn> {
+    return this.db.transaction((trx) => this.processSignIn(user, {}, request, trx));
+  }
 
-    await this.authSessionService.register(refreshToken, auth);
+  async signIn(auth: AuthUser, request: Request, refreshToken?: string): Promise<SignInReturn> {
+    const accessToken = this.generateToken(auth, 'access');
+
+    if (!refreshToken) {
+      refreshToken = this.generateToken(auth, 'refresh');
+      await this.authSessionService.register(refreshToken, 'refresh', auth);
+    }
 
     request.res?.setHeader(auth_header_name, `Bearer ${accessToken}`);
 
@@ -58,7 +66,7 @@ export class AuthService {
       httpOnly: true,
       secure: true,
       sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'none',
-      maxAge: 1000 * 60 * 60 * 24 * 2, // 2 days
+      maxAge: this.configService.get((env) => env.JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS * 1000),
     });
 
     return { accessToken, refreshToken };
@@ -68,19 +76,26 @@ export class AuthService {
     const refreshToken = this.retrieveToken(request, 'refresh');
     if (!refreshToken) throw new ForbiddenException('No refresh token provided');
 
-    const user = await this.authSessionService.find(refreshToken);
+    await this.jwtService.verify(refreshToken).catch((error) => {
+      const e = error as Error;
+      throw new ForbiddenException(`Token verification failed: ${e.message}`);
+    });
+
+    const user = await this.authSessionService.find(refreshToken, 'refresh');
     if (!user) throw new ForbiddenException('Invalid refresh token');
 
-    await this.authSessionService.unregister(refreshToken);
-    return this.signIn(user, request);
+    this.logger.debug(`Refreshing session for user ${user.user.id} with refresh token`);
+    return this.signIn(user, request, refreshToken);
   }
 
-  signOut(request: Request) {
+  async signOut(request: Request): Promise<void> {
     request.res?.setHeader(auth_header_name, '');
     request.res?.clearCookie(cookie_name);
 
     const refreshToken = this.retrieveToken(request, 'refresh');
-    if (refreshToken) void this.authSessionService.unregister(refreshToken);
+    if (!refreshToken) return;
+
+    await this.authSessionService.unregister(refreshToken, 'refresh');
   }
 
   retrieveToken(request: Request, type: 'access' | 'refresh' = 'access'): string | undefined {
@@ -99,26 +114,16 @@ export class AuthService {
   }
 
   private generateToken(auth: AuthUser, type: 'access' | 'refresh' = 'access'): string {
-    // Time in seconds
-    // const exp = type === 'access' ? Date.now() +  60 * 15 : Date.now() +  60 * 60 * 24 * 2;
-
     const payload: JwtPayload = {
       sub: auth.user.id,
       roles: auth.user.roles,
     };
 
-    return this.jwtService.sign(payload);
+    return this.jwtService.sign(payload, type);
   }
 
   verifyToken(token: string): Promise<JwtPayload> {
-    return new Promise((resolve, reject) => {
-      try {
-        const payload = this.jwtService.verify(token) as JwtPayload;
-        resolve(payload);
-      } catch (error) {
-        reject(error);
-      }
-    });
+    return this.jwtService.verify<JwtPayload>(token);
   }
 
   async processSignIn(
