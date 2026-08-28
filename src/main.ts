@@ -58,8 +58,6 @@ async function bootstrap() {
   app.useGlobalFilters(new GlobalErrorFilter(app));
 
   await app.listen(AppConfig.PORT, () => logger.log(`Server is running on ${AppConfig.PORT}/api/v${AppConfig.API_VERSION}`));
-
-  // await runTestComposers(app);
 }
 
 void bootstrap();
