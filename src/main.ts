@@ -8,6 +8,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation/zod-validation.pipe';
 import { GlobalErrorFilter } from './common/filters/global-error-filter';
 
+process.env.TZ ??= 'UTC';
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     snapshot: true,

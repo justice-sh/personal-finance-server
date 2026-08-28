@@ -6,7 +6,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { fromZodError } from 'zod-validation-error';
 import { envSchema } from '@/config/schema/env.schema';
 
-dotenv.config({ debug: true, override: true }); // Load .env file at the very beginning with debug enabled
+dotenv.config({ debug: false, override: false });
 
 let loadedEnv: EnvData;
 let transformedData: ConfigData;
@@ -34,16 +34,12 @@ export class ConfigService {
   }
 
   private loadAndValidate() {
-    let result = envSchema().safeParse(process.env);
+    const envFilePath = path.resolve(process.cwd(), `.env.${process.env.NODE_ENV}`);
+    dotenv.config({ path: envFilePath, debug: false, override: true });
 
-    if (!result.success) {
-      const envFilePath = path.resolve(process.cwd(), `.env.${process.env.NODE_ENV}`);
-      dotenv.config({ path: envFilePath, debug: true, override: true });
+    this.logger.log(`✅ Loaded config for: ${process.env.NODE_ENV}, from ${envFilePath}`);
 
-      this.logger.log(`✅ Loaded config for: ${process.env.NODE_ENV}, from ${envFilePath}`);
-
-      result = envSchema().safeParse(process.env);
-    }
+    const result = envSchema().safeParse(process.env);
 
     if (result.error) throw new Error(fromZodError(result.error).message);
 

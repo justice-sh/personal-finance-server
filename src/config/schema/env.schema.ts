@@ -17,6 +17,8 @@ export function envSchema() {
       JWT_REFRESH_TOKEN_EXPIRES_IN: nNumTimeUnitSchema().default('24h'),
 
       NODE_ENV: z.enum(Object.values(NodeEnv)),
+      APP_ENV: z.enum(['test']).optional(),
+      TZ: z.string().nonempty().default('UTC'),
 
       DATABASE_URL: z.string().nonempty(),
 
@@ -39,7 +41,14 @@ export function envSchema() {
 
       CLIENT_APP_URL: z.url(),
 
-      VALID_ORIGINS: z.preprocess((value) => String(value).split(','), z.array(z.url())),
+      VALID_ORIGINS: z.preprocess(
+        (value) =>
+          String(value)
+            .split(',')
+            .map((origin) => origin.trim())
+            .filter(Boolean),
+        z.array(z.url()),
+      ),
 
       // Slack alert channels
       SLACK_ALERT_CHANNEL_GENERAL: z.string().nonempty(),
@@ -110,7 +119,9 @@ export function envSchema() {
       const JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_ACCESS_TOKEN_EXPIRES_IN);
       const JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_REFRESH_TOKEN_EXPIRES_IN);
 
-      return { ...env, JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS, JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS };
+      const VALID_ORIGINS = Array.from(new Set([...env.VALID_ORIGINS, new URL(env.CLIENT_APP_URL).origin]));
+
+      return { ...env, VALID_ORIGINS, JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS, JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS };
     });
 }
 
