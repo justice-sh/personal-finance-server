@@ -2,9 +2,9 @@ import { sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Database } from '@infra/database/types';
-import { getDatabase } from '@infra/database/utils';
+import { getDatabase } from '@infra/database/utils/get-db.util';
 import { AppConfig } from '@/config/config.service';
-import { NodeEnv } from '@/shared/enums/node-env.enum';
+import { NodeEnv } from '@/common/enums/node-env.enum';
 
 export abstract class TestDatabase {
   ds: Database;

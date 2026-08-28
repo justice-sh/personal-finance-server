@@ -82,7 +82,9 @@ export function envSchema() {
 
       PROCESS_LIMIT: z.coerce.number().default(1),
 
-      TEST_DB_SOURCE: z.enum(['docker', 'local']).default('local'),
+      TEST_DB_SOURCE: z.enum(['docker', 'local', 'lite']).default('local'),
+      TEST_DB_LITE_SOURCE_STORAGE_MODE: z.enum(['memory', 'file']).default('memory'),
+      TEST_DB_LITE_SOURCE_DATA_DIR: z.string().nonempty().optional(),
       TEST_DOCKER_DB_VERSION: z.string().nonempty().default('postgres:17'),
       TEST_DB_MODE: z
         .enum(['local', 'dynamic', 'static'])

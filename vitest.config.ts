@@ -1,5 +1,5 @@
 import { loadEnv } from 'vite';
-// import swc from 'unplugin-swc';
+import swc from 'unplugin-swc';
 import { EnvData } from '@/config';
 import { defineConfig } from 'vitest/config';
 
@@ -37,19 +37,7 @@ export default defineConfig(({ mode }) => {
       maxWorkers: env.VITEST_MAX_WORKERS,
     },
     plugins: [
-      // swc.vite({
-      //   jsc: {
-      //     parser: {
-      //       syntax: 'typescript',
-      //       decorators: true,
-      //     },
-      //     transform: {
-      //       legacyDecorator: true,
-      //       decoratorMetadata: true,
-      //     },
-      //   },
-      // }),
-      // swc.vite({ module: { type: 'es6' } }),
+      swc.vite({ module: { type: 'es6' } }),
     ],
   };
 });

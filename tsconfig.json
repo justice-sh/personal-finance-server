@@ -34,6 +34,12 @@
       ],
       "@/*": [
         "./src/*"
+      ],
+      "test/*": [
+        "./test/*"
+      ],
+      "vitest.setup": [
+        "./vitest.setup.ts"
       ]
     },
     "types": [

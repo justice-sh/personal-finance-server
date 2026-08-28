@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 import { TestDatabase } from '../database.type';
 import { AppConfig } from '@/config/config.service';
-import { NodeEnv } from '@/shared/enums/node-env.enum';
+import { NodeEnv } from '@/common/enums/node-env.enum';
 
 const sql = postgres({
   user: AppConfig.DB_USERNAME,

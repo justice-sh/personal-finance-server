@@ -11,7 +11,7 @@ import type { Database } from '@infra/database/types';
 import { relations, schema } from '@infra/database/schema';
 import { TestDatabase } from '../database.type';
 import { AppConfig } from '@/config/config.service';
-import { NodeEnv } from '@/shared/enums/node-env.enum';
+import { NodeEnv } from '@/common/enums/node-env.enum';
 
 type LiteStorageMode = 'memory' | 'file';
 
