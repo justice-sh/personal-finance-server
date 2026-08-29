@@ -2,7 +2,7 @@ import { AlertType } from './dto/alert-type';
 import { SeverityLevel } from './dto/severity-level';
 import { ConfigService } from '@/config/config.service';
 import { UserPreferences } from './dto/user-preferences';
-import { UserService } from '@/modules/user/user.service';
+import { DataSource } from '@infra/database/data-source';
 import { getNotificationType } from './utils/type-by-event';
 import { ChannelManager } from './channels/channel.manager';
 import { getChannelsByType } from './utils/channels-by-type';
@@ -23,7 +23,7 @@ export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
 
   constructor(
-    private readonly userService: UserService,
+    private readonly db: DataSource,
     private readonly configService: ConfigService,
     private readonly channelManager: ChannelManager,
     private readonly templateService: TemplateService,
@@ -121,7 +121,12 @@ export class NotificationService {
     const usersOrRecipients = await (() => {
       if (recipients?.length) return recipients;
       if (payload.users?.length) return payload.users;
-      if (payload.userIds?.length) return this.userService.findManyByIds(payload.userIds);
+      if (payload.userIds?.length) {
+        return this.db.query.user.findMany({
+          where: { id: { in: payload.userIds } },
+          columns: { id: true, email: true, phoneNumber: true },
+        });
+      }
       throw new Error('You must provide at least one recipient, user or userId');
     })();
 
