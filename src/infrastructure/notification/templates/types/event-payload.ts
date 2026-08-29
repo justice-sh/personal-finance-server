@@ -1,5 +1,6 @@
 export interface OtpRequestPayload {
   code: string;
+  otpExpiresInSeconds?: number;
 }
 
 export interface LoginVerificationPayload {
@@ -18,6 +19,7 @@ export interface NewDevicePayload {
 export interface ResetPasswordPayload {
   firstName?: string;
   code: string;
+  otpExpiresInSeconds?: number;
 }
 
 export interface ResetSuccessfulPayload {

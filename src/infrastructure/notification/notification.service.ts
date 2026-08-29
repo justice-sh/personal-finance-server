@@ -9,6 +9,7 @@ import { getChannelsByType } from './utils/channels-by-type';
 import { NotificationEvent } from './dto/notification-event';
 import { flattenObject } from '@/common/utils/flatten-object';
 import { TemplateService } from './templates/template.service';
+import { EmailRenderer } from './templates/emails/email.renderer';
 import { NotificationContact } from './dto/notification-contact';
 import { NotificationChannel } from './dto/notification-channel';
 import { getChannelsBySeverity } from './utils/channels-by-severity';
@@ -62,8 +63,10 @@ export class NotificationService {
   async notifyInternal(payload: SystemAlertNotification): Promise<void> {
     try {
       this.logger.debug(`Sending internal notification: ${payload.type} - ${payload.severity}`);
+      const html = await EmailRenderer.render(NotificationEvent.INTERNAL_ALERT, payload);
 
       const content: RenderedContent = {
+        html,
         event: NotificationEvent.INTERNAL_ALERT,
         subject: `${payload.severity} Alert -> ${payload.type}`,
         text: payload.message,
