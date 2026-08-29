@@ -10,10 +10,11 @@ function createEnv(overrides: Record<string, string> = {}) {
     DB_PASSWORD: 'postgres',
     DB_USERNAME: 'postgres',
     DB_PORT: '5432',
-    OAUTH_REDIRECT_URL_BASE: 'https://api.example.com/oauth/',
-    GOOGLE_CLIENT_ID: 'google-client-id',
-    GOOGLE_CLIENT_SECRET: 'google-client-secret',
-    CLIENT_APP_URL: 'https://app.example.com/dashboard',
+    OAUTH_REDIRECT_URL: 'https://api.example.com/oauth/',
+    OAUTH_GOOGLE_CLIENT_ID: 'google-client-id',
+    OAUTH_GOOGLE_CLIENT_SECRET: 'google-client-secret',
+    OAUTH_APP_REDIRECT_URL_CLIENT: 'https://app.example.com/dashboard',
+    OAUTH_APP_REDIRECT_URL_ADMIN: 'https://admin.example.com/dashboard',
     VALID_ORIGINS: 'https://existing.example.com, https://app.example.com',
     SLACK_ALERT_CHANNEL_GENERAL: 'general',
     SLACK_ALERT_CHANNEL_SECURITY: 'security',
@@ -35,7 +36,8 @@ describe('envSchema', () => {
   it('should normalize valid origins and include client app origin once', () => {
     const result = envSchema().safeParse(
       createEnv({
-        VALID_ORIGINS: 'https://existing.example.com, https://app.example.com, https://existing.example.com',
+        VALID_ORIGINS:
+          'https://existing.example.com, https://app.example.com, https://admin.example.com, https://existing.example.com',
       }),
     );
 
@@ -44,7 +46,11 @@ describe('envSchema', () => {
       throw new Error(fromZodError(result.error).message);
     }
 
-    expect(result.data.VALID_ORIGINS).toEqual(['https://existing.example.com', 'https://app.example.com']);
+    expect(result.data.VALID_ORIGINS).toEqual([
+      'https://existing.example.com',
+      'https://app.example.com',
+      'https://admin.example.com',
+    ]);
   });
 
   it('should apply timezone and JWT expiry defaults', () => {

@@ -35,11 +35,10 @@ export function envSchema() {
         .default('2'),
 
       // OAuth Configuration
-      OAUTH_REDIRECT_URL_BASE: z.url(),
-      GOOGLE_CLIENT_ID: z.string().nonempty(),
-      GOOGLE_CLIENT_SECRET: z.string().nonempty(),
-
-      CLIENT_APP_URL: z.url(),
+      OAUTH_REDIRECT_URL: z.url(),
+      OAUTH_GOOGLE_CLIENT_ID: z.string().nonempty(),
+      OAUTH_GOOGLE_CLIENT_SECRET: z.string().nonempty(),
+      OAUTH_APP_REDIRECT_URL_CLIENT: z.url(),
 
       VALID_ORIGINS: z.preprocess(
         (value) =>
@@ -119,7 +118,7 @@ export function envSchema() {
       const JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_ACCESS_TOKEN_EXPIRES_IN);
       const JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS = parseTimeUnitToSeconds(env.JWT_REFRESH_TOKEN_EXPIRES_IN);
 
-      const VALID_ORIGINS = Array.from(new Set([...env.VALID_ORIGINS, new URL(env.CLIENT_APP_URL).origin]));
+      const VALID_ORIGINS = Array.from(new Set([...env.VALID_ORIGINS, new URL(env.OAUTH_APP_REDIRECT_URL_CLIENT).origin]));
 
       return { ...env, VALID_ORIGINS, JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS, JWT_REFRESH_TOKEN_EXPIRES_IN_SECONDS };
     });

@@ -39,7 +39,7 @@ export class OAuthService {
 
   async linkUser(req: Request): Promise<string> {
     const provider = this.retrieveProvider(req);
-    const appRedirectUrl = this.configService.get((env) => env.CLIENT_APP_URL);
+    const appRedirectUrl = this.configService.get((env) => env.OAUTH_APP_REDIRECT_URL_CLIENT);
 
     let from: string | undefined;
     let referralCode: string | undefined;

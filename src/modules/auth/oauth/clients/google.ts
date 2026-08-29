@@ -10,8 +10,8 @@ export function createGoogleOAuthClient() {
 
   return new OAuthClient({
     provider,
-    clientId: config.get((env) => env.GOOGLE_CLIENT_ID),
-    clientSecret: config.get((env) => env.GOOGLE_CLIENT_SECRET),
+    clientId: config.get((env) => env.OAUTH_GOOGLE_CLIENT_ID),
+    clientSecret: config.get((env) => env.OAUTH_GOOGLE_CLIENT_SECRET),
     scopes: ['openid', 'email', 'profile'],
     urls: {
       auth: 'https://accounts.google.com/o/oauth2/v2/auth',

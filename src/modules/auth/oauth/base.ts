@@ -51,7 +51,7 @@ export class OAuthClient<T> {
   private get redirectUrl() {
     return new URL(
       this.provider,
-      this.config.get((env) => env.OAUTH_REDIRECT_URL_BASE),
+      this.config.get((env) => env.OAUTH_REDIRECT_URL),
     );
   }
 
