@@ -15,8 +15,8 @@ import { UnSecuredOtpEvent } from '@infra/notification/dto/notification-event';
 import { ConfigService } from '@/config/config.service';
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 
-const cookie_name = 'refresh_token';
-const auth_header_name = 'Authorization';
+const COOKIE_NAME = 'refresh_token';
+const HEADER_AUTHORIZATION = 'Authorization';
 
 @Injectable()
 export class AuthService {
@@ -60,9 +60,9 @@ export class AuthService {
       await this.authSessionService.register(refreshToken, 'refresh', auth);
     }
 
-    request.res?.setHeader(auth_header_name, `Bearer ${accessToken}`);
+    request.res?.setHeader(HEADER_AUTHORIZATION, `Bearer ${accessToken}`);
 
-    request.res?.cookie(cookie_name, refreshToken, {
+    request.res?.cookie(COOKIE_NAME, refreshToken, {
       httpOnly: true,
       secure: true,
       sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'none',
@@ -89,8 +89,8 @@ export class AuthService {
   }
 
   async signOut(request: Request): Promise<void> {
-    request.res?.setHeader(auth_header_name, '');
-    request.res?.clearCookie(cookie_name);
+    request.res?.setHeader(HEADER_AUTHORIZATION, '');
+    request.res?.clearCookie(COOKIE_NAME);
 
     const refreshToken = this.retrieveToken(request, 'refresh');
     if (!refreshToken) return;
@@ -106,7 +106,7 @@ export class AuthService {
 
       return request.body?.accessToken;
     } else {
-      const token = request.cookies?.[cookie_name];
+      const token = request.cookies?.[COOKIE_NAME];
       if (token) return token;
 
       return request.body?.refreshToken;
