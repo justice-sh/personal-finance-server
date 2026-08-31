@@ -32,7 +32,7 @@ export function envSchema() {
         .string()
         .nonempty()
         .refine((val) => !isNaN(Number(val)), 'Must be a numeric string')
-        .default('2'),
+        .default('1'),
 
       // OAuth Configuration
       OAUTH_REDIRECT_URL: z.url(),
